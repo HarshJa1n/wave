@@ -52,6 +52,7 @@ struct HomeView: View {
                 Text("Transcription")
                     .font(.headline)
                 Toggle("Include punctuation", isOn: $state.includePunctuation)
+                Toggle("Copy transcription to clipboard", isOn: $state.copyTranscriptionToClipboard)
                 Toggle("Mute system audio while dictating", isOn: $state.muteSystemAudio)
             }
 
@@ -97,6 +98,24 @@ struct HomeView: View {
                         .padding(.vertical, 6)
                         .background(.quaternary, in: RoundedRectangle(cornerRadius: 8))
                         .buttonStyle(.plain)
+                }
+            }
+
+            if !appState.recentTranscriptions.isEmpty {
+                VStack(alignment: .leading, spacing: 8) {
+                    Text("Recent Transcripts")
+                        .font(.headline)
+                    VStack(spacing: 6) {
+                        ForEach(Array(appState.recentTranscriptions.enumerated()), id: \.offset) { _, transcript in
+                            Text(transcript)
+                                .font(.system(size: 13))
+                                .frame(maxWidth: .infinity, alignment: .leading)
+                                .textSelection(.enabled)
+                                .padding(.horizontal, 12)
+                                .padding(.vertical, 10)
+                                .background(.quaternary.opacity(0.5), in: RoundedRectangle(cornerRadius: 10))
+                        }
+                    }
                 }
             }
 

@@ -18,6 +18,9 @@ enum AppStatus: Equatable {
 final class AppState {
     // MARK: - State
     var status: AppStatus = .idle
+    var recentTranscriptions: [String] {
+        didSet { UserDefaults.standard.set(recentTranscriptions, forKey: "recentTranscriptions") }
+    }
     var isOnboardingComplete: Bool {
         didSet { UserDefaults.standard.set(isOnboardingComplete, forKey: "isOnboardingComplete") }
     }
@@ -35,6 +38,9 @@ final class AppState {
     }
     var includePunctuation: Bool {
         didSet { UserDefaults.standard.set(includePunctuation, forKey: "includePunctuation") }
+    }
+    var copyTranscriptionToClipboard: Bool {
+        didSet { UserDefaults.standard.set(copyTranscriptionToClipboard, forKey: "copyTranscriptionToClipboard") }
     }
     var muteSystemAudio: Bool {
         didSet { UserDefaults.standard.set(muteSystemAudio, forKey: "muteSystemAudio") }
@@ -63,6 +69,7 @@ final class AppState {
     }
 
     init() {
+        recentTranscriptions = UserDefaults.standard.stringArray(forKey: "recentTranscriptions") ?? []
         isOnboardingComplete = UserDefaults.standard.bool(forKey: "isOnboardingComplete")
         dictationMode = DictationMode(rawValue: UserDefaults.standard.string(forKey: "dictationMode") ?? "") ?? .pushToTalk
         hotkeyKeyCode = UInt16(UserDefaults.standard.integer(forKey: "hotkeyKeyCode"))
@@ -71,6 +78,11 @@ final class AppState {
             includePunctuation = true
         } else {
             includePunctuation = UserDefaults.standard.bool(forKey: "includePunctuation")
+        }
+        if UserDefaults.standard.object(forKey: "copyTranscriptionToClipboard") == nil {
+            copyTranscriptionToClipboard = true
+        } else {
+            copyTranscriptionToClipboard = UserDefaults.standard.bool(forKey: "copyTranscriptionToClipboard")
         }
         muteSystemAudio = UserDefaults.standard.bool(forKey: "muteSystemAudio")
         customVocabulary = UserDefaults.standard.stringArray(forKey: "customVocabulary") ?? []
@@ -160,9 +172,10 @@ final class AppState {
         hideOverlay()
 
         if let text = text, !text.isEmpty {
+            saveRecentTranscription(text)
             print("[wave] pasting: '\(text)'")
             try? await Task.sleep(for: .milliseconds(100))
-            PasteService.paste(text: text)
+            PasteService.paste(text: text, copyToClipboard: copyTranscriptionToClipboard)
         } else {
             print("[wave] nothing to paste")
         }
@@ -199,5 +212,14 @@ final class AppState {
 
     func hideOverlay() {
         overlayPanel?.hideOverlay()
+    }
+
+    private func saveRecentTranscription(_ text: String) {
+        let trimmed = text.trimmingCharacters(in: .whitespacesAndNewlines)
+        guard !trimmed.isEmpty else { return }
+
+        recentTranscriptions.removeAll { $0 == trimmed }
+        recentTranscriptions.insert(trimmed, at: 0)
+        recentTranscriptions = Array(recentTranscriptions.prefix(3))
     }
 }
